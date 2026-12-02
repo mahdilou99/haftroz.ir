@@ -3,138 +3,151 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>راهنمای ارسال صدا - هفت روز</title>
-    <!-- بارگذاری فونت زیبای وزیرمتن -->
+    <title>راهنمای ضبط و ارسال صدا | هفت روز</title>
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
-    
     <style>
         :root {
-            --bg-dark: #0f0f13;
-            --surface: #1a1a20;
-            --primary: #f3c623;
-            --primary-hover: #e0b318;
-            --text-main: #f5f5f5;
-            --text-muted: #9fa0a7;
+            --bg: #0a0d16;
+            --surface: #121726;
+            --surface-2: #192035;
+            --border: #232d47;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #f59e0b;
+            --accent-strong: #ea580c;
         }
-        
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: 'Vazirmatn', sans-serif;
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            line-height: 1.7;
-            overflow-x: hidden;
+            font-family: 'Vazirmatn', system-ui, sans-serif;
+            background: var(--bg); color: var(--text); line-height: 1.85;
         }
-        
-        /* نوار ناوبری (منو) */
         .navbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 20px 5%;
-            background-color: rgba(26, 26, 32, 0.85);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            position: sticky; top: 0; z-index: 1000;
+            background: rgba(10, 13, 22, 0.88); backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         }
-        
-        .nav-brand { font-size: 24px; font-weight: 800; color: var(--primary); text-decoration: none; letter-spacing: -0.5px; }
-        
-        .nav-links a {
-            color: var(--text-main);
-            text-decoration: none;
-            margin-right: 30px;
-            font-weight: 500;
-            font-size: 0.95rem;
-            transition: color 0.3s ease;
+        .nav-inner {
+            max-width: 1100px; margin: 0 auto; padding: 14px 20px;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
         }
-        .nav-links a:hover { color: var(--primary); }
-        
-        /* بخش راهنما */
-        .section { padding: 90px 5%; max-width: 1200px; margin: 0 auto; min-height: 70vh; }
-        .section-title { text-align: center; margin-bottom: 60px; }
-        .section-title h2 { font-size: 2.2rem; font-weight: 800; margin-bottom: 10px; }
-        .section-title p { color: var(--text-muted); font-size: 1.05rem; }
-        
-        .guide-content { 
-            max-width: 800px; 
-            margin: 0 auto; 
-            background: var(--surface); 
-            padding: 50px; 
-            border-radius: 24px; 
-            border: 1px solid rgba(255,255,255,0.04); 
-            box-shadow: 0 20px 40px rgba(0,0,0,0.3); 
+        .brand {
+            display: inline-flex; align-items: center; gap: 10px;
+            text-decoration: none; color: var(--text); font-weight: 900; font-size: 1.3rem;
         }
-        .guide-content h2 { color: var(--primary); margin-top: 35px; margin-bottom: 15px; font-size: 1.5rem; }
-        .guide-content ul { list-style-position: inside; margin-bottom: 25px; padding-right: 15px; }
-        .guide-content li { margin-bottom: 12px; color: var(--text-muted); font-size: 1.05rem; }
-        .guide-content p { color: var(--text-muted); margin-bottom: 20px; font-size: 1.05rem; }
-        
-        /* فوتر */
-        .footer { text-align: center; padding: 35px; border-top: 1px solid rgba(255,255,255,0.05); background: #0b0b0e; color: var(--text-muted); font-size: 0.95rem; margin-top: 50px; }
-        
-        @media (max-width: 768px) {
-            .nav-links { display: none; }
-            .guide-content { padding: 30px 20px; }
+        .brand-mark {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+            color: #0b0f1a; display: inline-flex; align-items: center; justify-content: center;
+        }
+        .nav-links { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+        .nav-links a { color: #cbd5e1; text-decoration: none; font-size: 0.92rem; font-weight: 600; transition: color 0.2s; }
+        .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+        .section { max-width: 860px; margin: 0 auto; padding: 64px 20px 84px; }
+        .head { text-align: center; margin-bottom: 42px; }
+        .head h1 { font-size: clamp(1.7rem, 3vw, 2.3rem); font-weight: 900; margin-bottom: 10px; }
+        .head p { color: var(--muted); font-size: 1.02rem; }
+
+        .guide-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 22px; padding: 38px 32px;
+        }
+        .intro { color: #e2e8f0; font-size: 1.04rem; margin-bottom: 28px; }
+        .step {
+            background: var(--surface-2); border: 1px solid var(--border);
+            border-radius: 16px; padding: 22px 24px; margin-bottom: 18px;
+        }
+        .step h2 {
+            color: var(--accent); font-size: 1.15rem; font-weight: 800; margin-bottom: 12px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .step ul { list-style: none; }
+        .step li {
+            position: relative; padding-right: 18px; margin-bottom: 10px;
+            color: #cbd5e1; font-size: 0.96rem;
+        }
+        .step li::before {
+            content: ""; position: absolute; right: 0; top: 12px;
+            width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+        }
+        .closing {
+            margin-top: 28px; padding: 20px; border-radius: 14px; text-align: center;
+            background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.28);
+            color: #fcd34d; font-weight: 700; font-size: 1.02rem;
+        }
+        .footer {
+            border-top: 1px solid rgba(255, 255, 255, 0.06); background: #070910;
+            padding: 32px 20px; text-align: center; color: var(--muted); font-size: 0.9rem;
+        }
+        @media (max-width: 640px) {
+            .guide-card { padding: 24px 18px; }
+            .nav-links { gap: 14px; }
         }
     </style>
 </head>
 <body>
-
-    <!-- هدر سایت -->
     <header class="navbar">
-        <a href="index.html" class="nav-brand">هفت روز</a>
-        <nav class="nav-links">
-            <a href="index.html#recordings">قصه‌های کاربران</a>
-            <a href="guide.html" style="color: var(--primary);">راهنمای ارسال صدا</a>
-            <a href="index.html#contact">ارتباط با ما</a>
-            <a href="haftroz_v4.apk" style="color: var(--primary);">دانلود اپلیکیشن</a>
-        </nav>
+        <div class="nav-inner">
+            <a href="/" class="brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                </span>
+                هفت روز
+            </a>
+            <nav class="nav-links">
+                <a href="/#recordings">قصه‌های کاربران</a>
+                <a href="guide.html" class="active">راهنمای ارسال صدا</a>
+                <a href="/#contact">پشتیبانی</a>
+                <a href="download.html" style="color:var(--accent);">دانلود اپلیکیشن</a>
+            </nav>
+        </div>
     </header>
 
     <main class="section">
-        <div class="section-title">
-            <h2>راهنمای ضبط و ارسال قصه</h2>
-            <p>قوانین و استانداردهای پلتفرم هفت روز برای تایید صدای شما</p>
+        <div class="head">
+            <h1>راهنمای ضبط و ارسال قصه</h1>
+            <p>استانداردهای کیفیت صدا در پلتفرم هفت روز برای تایید و انتشار در سایت</p>
         </div>
-        
-        <div class="guide-content">
-            <p style="color: #fff; font-weight: 500; font-size: 1.1rem; line-height: 1.8;">کاربر گرامی، برای اینکه قصه‌های شما با بالاترین کیفیت به دست کودکان سرزمینمان برسد و در سایت تایید شود، رعایت نکات زیر الزامی است. فایل‌هایی که این شرایط را نداشته باشند متاسفانه توسط مدیریت رد خواهند شد.</p>
-            
-            <h2>۱. محیط ضبط (آرامش کامل)</h2>
-            <ul>
-                <li>حتماً در یک محیط کاملاً آرام و بی‌سروصدا قصه را ضبط کنید.</li>
-                <li>درها و پنجره‌ها را ببندید تا صدای خیابان، ماشین یا محیط بیرون به گوش نرسد.</li>
-                <li>وسایل صدادار مثل کولر، پنکه، تلویزیون یا موسیقی پس‌زمینه را هنگام ضبط خاموش کنید.</li>
-            </ul>
 
-            <h2>۲. کیفیت و لحن بیان</h2>
-            <ul>
-                <li>سعی کنید قصه را با لحنی جذاب، کودکانه و دارای حس و حال بخوانید تا کودکان از شنیدن آن لذت ببرند.</li>
-                <li>تپق زدن و اشتباهات کلامی زیاد باعث رد شدن فایل می‌شود. لطفاً قبل از ضبط، حداقل یک بار از روی متن روخوانی و تمرین کنید.</li>
-                <li>فاصله مناسب از میکروفون گوشی را حفظ کنید تا صدای شما نه خیلی ضعیف و دور باشد، و نه به دلیل نزدیکی زیاد، خش‌دار و آزاردهنده شود.</li>
-            </ul>
-
-            <h2>۳. بررسی نهایی پیش از ارسال</h2>
-            <ul>
-                <li>اگر در حین ضبط اشتباه کردید یا صدای اضافه‌ای (مثل صدای سرفه یا زنگ گوشی) در محیط ایجاد شد، آن فایل را پاک کنید و <strong>مجدداً از ابتدا ضبط کنید</strong>.</li>
-                <li>حتماً قبل از زدن دکمه ارسال، یک بار به صورت کامل به فایل ضبط شده‌ی خود گوش دهید.</li>
-                <li>فقط و فقط فایل‌های نهایی، روان و بی‌نقص را برای سایت ارسال کنید.</li>
-            </ul>
-            
-            <p style="margin-top:40px; color: var(--primary); font-weight:bold; text-align:center; font-size: 1.2rem;">
-                زمان و گوش‌های مخاطبان کوچک ما برای ما بسیار ارزشمند است.<br>از اینکه با دقت و عشق خود به کیفیت سایت کمک می‌کنید بی‌نهایت سپاسگزاریم! 💛
+        <div class="guide-card">
+            <p class="intro">
+                کاربر گرامی، برای اینکه قصه‌های شما با بهترین کیفیت به گوش کودکان و خانواده‌ها برسد و در صفحه اصلی سایت تایید و منتشر شود، لطفاً پیش از ضبط و ارسال صدا به نکات زیر توجه کنید:
             </p>
+
+            <section class="step">
+                <h2>۱. محیط ضبط آرام و بی‌سروصدا</h2>
+                <ul>
+                    <li>در محیطی آرام و بسته قصه را ضبط کنید و در و پنجره‌ها را ببندید تا صدای خیابان وارد ضبط نشود.</li>
+                    <li>وسایل صدادار مانند کولر، پنکه، تلویزیون یا موسیقی پس‌زمینه را هنگام ضبط خاموش کنید.</li>
+                </ul>
+            </section>
+
+            <section class="step">
+                <h2>۲. لحن گرم و بیان روان</h2>
+                <ul>
+                    <li>پیش از شروع ضبط، یک بار متن قصه را با آرامش روخوانی کنید تا بدون تپق و مکث‌های ناگهانی بخوانید.</li>
+                    <li>قصه را با لحنی صمیمی، زنده و متناسب با شخصیت‌های داستان روایت کنید تا کودکان با آن همراه شوند.</li>
+                    <li>فاصله متعادل حدود ۱۵ تا ۲۰ سانتی‌متر با میکروفون گوشی داشته باشید تا صدا شفاف و بدون خش ضبط شود.</li>
+                </ul>
+            </section>
+
+            <section class="step">
+                <h2>۳. بازبینی نهایی پیش از ارسال</h2>
+                <ul>
+                    <li>پیش از زدن دکمه «تایید و ارسال نهایی»، حتماً یک بار از طریق دکمه پیش‌نمایش به صدای ضبط‌شده خود گوش دهید.</li>
+                    <li>در صورت وجود اشتباه یا صدای اضافه در محیط، با دکمه «ضبط مجدد» دوباره نسخه تمیزتری ضبط کنید.</li>
+                    <li>تمامی فایل‌ها ابتدا توسط مدیریت بررسی شده و پس از تایید در سایت منتشر می‌شوند.</li>
+                </ul>
+            </section>
+
+            <div class="closing">
+                زمان و گوش‌های مخاطبان کوچک ما ارزشمند است؛ از عشق و دقت شما در قصه‌گویی صمیمانه سپاسگزاریم.
+            </div>
         </div>
     </main>
 
-    <!-- فوتر -->
     <footer class="footer">
-        <p>تمامی حقوق مادی و معنوی برای اپلیکیشن <strong>هفت روز</strong> محفوظ است. &copy; ۱۴۰۳</p>
+        <p>تمامی حقوق مادی و معنوی برای اپلیکیشن <strong>هفت روز</strong> محفوظ است. &copy; ۱۴۰۵</p>
     </footer>
 </body>
 </html>
