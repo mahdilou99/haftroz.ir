@@ -59,6 +59,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1059933970142-dnsmggublmm035472shk5fu9bkcqlas8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "ir.haftroz.app",
+            "certificate_hash": "633be85e13c92b497a1667c706c1be683761fa73"
+          }
+        },
+        {
           "client_id": "1059933970142-fl2upnhai1cgecj8v49r960pt67dej5e.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -72,6 +80,14 @@
           "android_info": {
             "package_name": "ir.haftroz.app",
             "certificate_hash": "a78b0ac5f051551fed2f16a050d152874d693422"
+          }
+        },
+        {
+          "client_id": "1059933970142-s4iun0k7mdvoh2jqq5890emuqa19fbto.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "ir.haftroz.app",
+            "certificate_hash": "aa0e8f5e2262fe63170a61f96c2bbde70019b604"
           }
         },
         {

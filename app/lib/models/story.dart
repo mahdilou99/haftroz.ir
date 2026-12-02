@@ -13,6 +13,24 @@ class Story {
     this.imageUrl,
   });
 
+  bool get hasContent => content.trim().isNotEmpty;
+
+  Story copyWith({
+    String? id,
+    String? title,
+    String? categoryId,
+    String? content,
+    String? imageUrl,
+  }) {
+    return Story(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      categoryId: categoryId ?? this.categoryId,
+      content: content ?? this.content,
+      imageUrl: imageUrl ?? this.imageUrl,
+    );
+  }
+
   factory Story.fromJson(Map<String, dynamic> json) {
     return Story(
       id: json['id'].toString(),
@@ -22,4 +40,11 @@ class Story {
       imageUrl: json['image_url']?.toString(),
     );
   }
+
+  Map<String, dynamic> toListJson() => {
+        'id': id,
+        'title': title,
+        'categoryId': categoryId,
+        'image_url': imageUrl,
+      };
 }

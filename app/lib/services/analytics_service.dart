@@ -1,9 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:http/io_client.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AnalyticsService {
@@ -33,28 +32,27 @@ class AnalyticsService {
   }) async {
     try {
       final deviceId = await getDeviceId();
-      final String baseUrl = dotenv.env['API_BASE_URL'] ?? 'https://haftroz.ir/api/upload.php';
+      final String baseUrl =
+          dotenv.env['API_BASE_URL'] ?? 'https://haftroz.ir/api/upload.php';
       final String trackUrl = baseUrl.replaceAll('upload.php', 'track.php');
-
-      final httpClient = HttpClient()
-        ..badCertificateCallback = ((X509Certificate cert, String host, int port) => true);
-      final ioClient = IOClient(httpClient);
 
       final payload = jsonEncode({
         'device_id': deviceId,
         'event_type': eventType,
         'event_label': eventLabel ?? '',
-        'app_version': '1.0.0-lite',
+        'app_version': '1.0.5',
       });
 
-      await ioClient.post(
-        Uri.parse(trackUrl),
-        headers: {
-          'Host': 'haftroz.ir',
-          'Content-Type': 'application/json',
-        },
-        body: payload,
-      );
+      await http
+          .post(
+            Uri.parse(trackUrl),
+            headers: const {
+              'Content-Type': 'application/json; charset=utf-8',
+              'Accept': 'application/json',
+            },
+            body: payload,
+          )
+          .timeout(const Duration(seconds: 10));
     } catch (e) {
       debugPrint('Analytics error (safely ignored): $e');
     }
