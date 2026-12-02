@@ -221,6 +221,56 @@
         .story-meta span strong { color: var(--accent); font-weight: 700; }
         .audio-player { width: 100%; height: 42px; border-radius: 10px; outline: none; }
 
+        /* فیلتر مرتب‌سازی قصه‌ها */
+        .sort-bar {
+            display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
+            margin: -24px auto 32px;
+        }
+        .sort-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: var(--surface); color: var(--muted);
+            border: 1px solid var(--border); padding: 9px 18px;
+            border-radius: 999px; font-family: inherit; font-size: 0.9rem; font-weight: 700;
+            transition: background 0.2s, color 0.2s, border-color 0.2s;
+        }
+        .sort-btn:hover { color: var(--text); border-color: rgba(245, 158, 11, 0.5); }
+        .sort-btn.active {
+            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+            color: #0b0f1a; border-color: transparent;
+        }
+
+        /* بخش رای‌دهی و ستاره به صدا */
+        .vote-box {
+            margin-top: 16px; padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; flex-wrap: wrap;
+        }
+        .stars-row {
+            display: inline-flex; align-items: center; gap: 4px; direction: ltr;
+        }
+        .star-btn {
+            background: transparent; border: none; padding: 4px;
+            color: #475569; border-radius: 8px;
+            display: inline-flex; align-items: center; justify-content: center;
+            transition: transform 0.16s ease, color 0.16s ease;
+        }
+        .star-btn:hover { transform: scale(1.18); }
+        .star-btn.filled, .star-btn.preview { color: #f59e0b; }
+        .vote-stats {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 0.84rem; color: var(--muted); font-weight: 600;
+        }
+        .vote-avg {
+            background: rgba(245, 158, 11, 0.14); color: #fcd34d;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.82rem;
+        }
+        .vote-feedback {
+            width: 100%; font-size: 0.8rem; color: #6ee7b7;
+            margin-top: 2px; min-height: 18px;
+        }
+
         /* اسکلت لودینگ */
         .skeleton-card {
             background: var(--surface); border: 1px solid var(--border);
@@ -422,7 +472,18 @@
         <section id="recordings" class="section" style="padding-top: 20px;">
             <div class="section-head">
                 <h2>جدیدترین قصه‌های صوتی کاربران</h2>
-                <p>گزیده‌ای از قصه‌هایی که با صدای گرم والدین و قصه‌گویان ضبط و توسط مدیریت تایید شده است</p>
+                <p>به قصه‌های ضبط‌شده با صدای والدین گوش دهید و با ستاره‌ها به بهترین قصه‌گویان رای دهید</p>
+            </div>
+
+            <div class="sort-bar" role="tablist" aria-label="مرتب‌سازی قصه‌ها">
+                <button type="button" class="sort-btn active" id="sort-latest" onclick="changeSort('latest')">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    جدیدترین‌ها
+                </button>
+                <button type="button" class="sort-btn" id="sort-top" onclick="changeSort('top')">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    محبوب‌ترین‌ها (بیشترین امتیاز)
+                </button>
             </div>
 
             <div id="recordings-grid" class="recordings-grid" aria-live="polite">
@@ -481,10 +542,44 @@
     <script>
         let currentPage = 1;
         let totalPages = 1;
+        let currentSort = 'latest';
+
+        function getVoterToken() {
+            let token = localStorage.getItem('haftroz_voter_token');
+            if (!token) {
+                token = 'vt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+                localStorage.setItem('haftroz_voter_token', token);
+            }
+            return token;
+        }
+
+        function getSavedVotes() {
+            try { return JSON.parse(localStorage.getItem('haftroz_user_votes') || '{}'); }
+            catch { return {}; }
+        }
+
+        function saveUserVote(recId, rating) {
+            const votes = getSavedVotes();
+            votes[String(recId)] = rating;
+            localStorage.setItem('haftroz_user_votes', JSON.stringify(votes));
+        }
+
+        function toPersianDigits(num) {
+            return String(num).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+        }
 
         document.addEventListener("DOMContentLoaded", () => {
             fetchRecordings(currentPage);
         });
+
+        function changeSort(sortMode) {
+            if (currentSort === sortMode) return;
+            currentSort = sortMode;
+            currentPage = 1;
+            document.getElementById('sort-latest').classList.toggle('active', sortMode === 'latest');
+            document.getElementById('sort-top').classList.toggle('active', sortMode === 'top');
+            fetchRecordings(1);
+        }
 
         function renderSkeletons(grid) {
             grid.innerHTML = Array(3).fill(
@@ -498,14 +593,114 @@
             return d.innerHTML;
         }
 
+        function buildStarsHtml(recId, activeRating) {
+            let html = '';
+            for (let star = 1; star <= 5; star++) {
+                const filled = star <= activeRating ? 'filled' : '';
+                html += `<button type="button" class="star-btn ${filled}" data-star="${star}"
+                    aria-label="امتیاز ${toPersianDigits(star)} از ۵"
+                    onmouseenter="previewStars(${recId}, ${star})"
+                    onmouseleave="resetStarPreview(${recId})"
+                    onclick="submitVote(${recId}, ${star})">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </button>`;
+            }
+            return html;
+        }
+
+        function previewStars(recId, hoverStar) {
+            const row = document.getElementById('stars-' + recId);
+            if (!row) return;
+            row.querySelectorAll('.star-btn').forEach(btn => {
+                const s = Number(btn.dataset.star);
+                btn.classList.toggle('preview', s <= hoverStar);
+            });
+        }
+
+        function resetStarPreview(recId) {
+            const row = document.getElementById('stars-' + recId);
+            if (!row) return;
+            row.querySelectorAll('.star-btn').forEach(btn => btn.classList.remove('preview'));
+        }
+
+        function applyStarState(recId, userRating, avgRating, votesCount) {
+            const row = document.getElementById('stars-' + recId);
+            if (row) {
+                const displayStars = userRating || Math.round(avgRating || 0);
+                row.querySelectorAll('.star-btn').forEach(btn => {
+                    const s = Number(btn.dataset.star);
+                    btn.classList.toggle('filled', s <= displayStars);
+                });
+            }
+            const statsEl = document.getElementById('vote-stats-' + recId);
+            if (statsEl) {
+                const avgText = votesCount > 0 ? toPersianDigits(Number(avgRating).toFixed(1)) : 'بدون رای';
+                const countText = votesCount > 0 ? `${toPersianDigits(votesCount)} رای` : 'اولین رای را بدهید';
+                statsEl.innerHTML = `<span class="vote-avg">${avgText}</span><span>${countText}</span>`;
+            }
+        }
+
+        async function submitVote(recId, rating) {
+            const feedback = document.getElementById('vote-fb-' + recId);
+            const savedVotes = getSavedVotes();
+            const prevUserRating = savedVotes[String(recId)] || 0;
+
+            // Optimistic UI update
+            const row = document.getElementById('stars-' + recId);
+            if (row) {
+                row.querySelectorAll('.star-btn').forEach(btn => {
+                    btn.classList.toggle('filled', Number(btn.dataset.star) <= rating);
+                });
+            }
+            if (feedback) {
+                feedback.style.color = '#fcd34d';
+                feedback.textContent = 'در حال ثبت امتیاز شما...';
+            }
+
+            try {
+                const res = await fetch('/api/vote_recording.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        recording_id: recId,
+                        rating: rating,
+                        voter_token: getVoterToken()
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    saveUserVote(recId, rating);
+                    applyStarState(recId, rating, data.avg_rating, data.votes_count);
+                    if (feedback) {
+                        feedback.style.color = '#6ee7b7';
+                        feedback.textContent = `امتیاز ${toPersianDigits(rating)} ستاره شما ثبت شد.`;
+                    }
+                } else {
+                    throw new Error(data.message || 'خطا در ثبت رای');
+                }
+            } catch (err) {
+                // Rollback optimistic star state on failure
+                if (row) {
+                    row.querySelectorAll('.star-btn').forEach(btn => {
+                        btn.classList.toggle('filled', Number(btn.dataset.star) <= prevUserRating);
+                    });
+                }
+                if (feedback) {
+                    feedback.style.color = '#fca5a5';
+                    feedback.textContent = 'خطا در ثبت رای. لطفاً دوباره تلاش کنید.';
+                }
+            }
+        }
+
         async function fetchRecordings(page) {
             const grid = document.getElementById("recordings-grid");
             const paginator = document.getElementById("pagination-controls");
             renderSkeletons(grid);
 
             try {
-                const response = await fetch("/api/get_recordings.php?page=" + page + "&limit=12");
+                const response = await fetch(`/api/get_recordings.php?page=${page}&limit=12&sort=${encodeURIComponent(currentSort)}`);
                 const data = await response.json();
+                const savedVotes = getSavedVotes();
 
                 if (data.success && data.data && data.data.length > 0) {
                     grid.innerHTML = "";
@@ -516,6 +711,12 @@
                         const title = escapeHtml(rec.story_title || ("قصه شماره " + rec.story_id));
                         const user = escapeHtml(rec.user_name || "کاربر مهمان");
                         const filePath = encodeURI(rec.file_path || "");
+                        const userRating = savedVotes[String(rec.id)] || 0;
+                        const avgRating = Number(rec.avg_rating || 0);
+                        const votesCount = Number(rec.votes_count || 0);
+                        const activeStars = userRating || Math.round(avgRating);
+                        const avgText = votesCount > 0 ? toPersianDigits(avgRating.toFixed(1)) : 'بدون رای';
+                        const countText = votesCount > 0 ? `${toPersianDigits(votesCount)} رای` : 'اولین رای را بدهید';
 
                         card.innerHTML = `
                             <h3>${title}</h3>
@@ -527,6 +728,16 @@
                                 <source src="/api/${filePath}" type="audio/mp4">
                                 مرورگر شما از پخش صدا پشتیبانی نمی‌کند.
                             </audio>
+                            <div class="vote-box">
+                                <div class="stars-row" id="stars-${rec.id}" title="برای رای دادن روی ستاره‌ها کلیک کنید">
+                                    ${buildStarsHtml(rec.id, activeStars)}
+                                </div>
+                                <div class="vote-stats" id="vote-stats-${rec.id}">
+                                    <span class="vote-avg">${avgText}</span>
+                                    <span>${countText}</span>
+                                </div>
+                                <div class="vote-feedback" id="vote-fb-${rec.id}">${userRating ? `امتیاز ثبت‌شده شما: ${toPersianDigits(userRating)} ستاره` : ''}</div>
+                            </div>
                         `;
                         grid.appendChild(card);
                     });

@@ -282,8 +282,31 @@ try {
         header("Location: admin.php?tab=stories&msg=deleted"); exit;
     }
 
+    $pdo->exec("CREATE TABLE IF NOT EXISTS `recording_votes` (
+        `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+        `recording_id` INT NOT NULL,
+        `voter_hash` VARCHAR(64) NOT NULL,
+        `rating` TINYINT NOT NULL DEFAULT 5,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY `uniq_vote` (`recording_id`, `voter_hash`),
+        INDEX (`recording_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+
     // خواندن داده‌ها
-    $recordings = $pdo->query("SELECT r.*, u.name as user_name, s.title as story_title FROM recordings r LEFT JOIN users u ON r.user_id = u.id LEFT JOIN stories s ON r.story_id = s.id ORDER BY r.id DESC LIMIT 100")->fetchAll(PDO::FETCH_ASSOC);
+    $recordings = $pdo->query("
+        SELECT r.*, u.name as user_name, s.title as story_title,
+               COALESCE(v.votes_count, 0) as votes_count,
+               COALESCE(v.avg_rating, 0) as avg_rating
+        FROM recordings r
+        LEFT JOIN users u ON r.user_id = u.id
+        LEFT JOIN stories s ON r.story_id = s.id
+        LEFT JOIN (
+            SELECT recording_id, COUNT(*) as votes_count, ROUND(AVG(rating), 1) as avg_rating
+            FROM recording_votes GROUP BY recording_id
+        ) v ON r.id = v.recording_id
+        ORDER BY r.id DESC LIMIT 100
+    ")->fetchAll(PDO::FETCH_ASSOC);
 
     $settingsStmt = $pdo->query("SELECT setting_key, setting_value FROM settings");
     $settings = $settingsStmt->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -651,15 +674,22 @@ $activeTab = $_GET['tab'] ?? 'analytics';
         <p class="subtext">تا زمانی که دکمه «تایید انتشار» را نزنید، هیچ صدایی در صفحه اصلی سایت نمایش داده نمی‌شود.</p>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>شناسه</th><th class="td-right">نام داستان</th><th>گوینده</th><th>وضعیت</th><th>تاریخ</th><th>پخش و عملیات</th></tr></thead>
+                <thead><tr><th>شناسه</th><th class="td-right">نام داستان</th><th>گوینده</th><th>امتیاز مردم</th><th>وضعیت</th><th>تاریخ</th><th>پخش و عملیات</th></tr></thead>
                 <tbody>
                 <?php if(empty($recordings)): ?>
-                    <tr><td colspan="6" style="color:var(--muted);">هنوز صدایی ثبت نشده است.</td></tr>
+                    <tr><td colspan="7" style="color:var(--muted);">هنوز صدایی ثبت نشده است.</td></tr>
                 <?php else: foreach($recordings as $r): ?>
                     <tr>
                         <td><?php echo (int)$r['id']; ?></td>
                         <td class="td-right"><strong style="color:var(--accent);"><?php echo htmlspecialchars($r['story_title'] ?? ('قصه #' . $r['story_id'])); ?></strong></td>
                         <td><?php echo htmlspecialchars($r['user_name'] ?? 'کاربر مهمان'); ?></td>
+                        <td>
+                            <?php if((int)($r['votes_count'] ?? 0) > 0): ?>
+                                <span class="badge badge-wait"><?php echo number_format((float)$r['avg_rating'], 1); ?> از ۵ (<?php echo (int)$r['votes_count']; ?> رای)</span>
+                            <?php else: ?>
+                                <span style="color:var(--muted); font-size:0.82rem;">بدون رای</span>
+                            <?php endif; ?>
+                        </td>
                         <td>
                             <?php if($r['is_approved']): ?>
                                 <span class="badge badge-ok">تایید و منتشر شده</span>
