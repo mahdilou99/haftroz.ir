@@ -40,7 +40,7 @@ class AnalyticsService {
         'device_id': deviceId,
         'event_type': eventType,
         'event_label': eventLabel ?? '',
-        'app_version': '1.0.5',
+        'app_version': '1.0.6',
       });
 
       await http

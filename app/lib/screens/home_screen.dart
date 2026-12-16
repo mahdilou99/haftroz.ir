@@ -16,7 +16,9 @@ import 'login_screen.dart';
 import 'story_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final VoidCallback? onOpenRecordingsTab;
+
+  const HomeScreen({super.key, this.onOpenRecordingsTab});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -24,6 +26,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   static const String _storiesCacheKey = 'cached_stories_list_v2';
+  static const int _pageSize = 10;
 
   final _unescape = HtmlUnescape();
   final TextEditingController _searchController = TextEditingController();
@@ -36,6 +39,8 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Story> _allStories = [];
   List<Story> _filteredStories = [];
   String _searchQuery = '';
+  String _selectedFilter = 'all';
+  int _visibleCount = _pageSize;
 
   // Ad settings
   String _adCode = '';
@@ -46,6 +51,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool _isLoadingStories = true;
   String? _loadError;
+
+  static const List<Map<String, String>> _filters = [
+    {'id': 'all', 'label': 'همه داستان‌ها'},
+    {'id': 'saadi', 'label': 'سعدی'},
+    {'id': 'kalila', 'label': 'کلیله و دمنه'},
+    {'id': 'nizami', 'label': 'نظامی گنجوی'},
+    {'id': 'recorded', 'label': 'ضبط‌شده‌های من'},
+  ];
 
   @override
   void initState() {
@@ -82,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ..addAll(cached);
           setState(() {
             _allStories = cached;
-            _filteredStories = _applyFilter(cached, _searchQuery);
+            _filteredStories = _applyFilter(cached, _searchQuery, _selectedFilter);
             _isLoadingStories = false;
             _loadError = null;
           });
@@ -93,13 +106,28 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  List<Story> _applyFilter(List<Story> source, String query) {
+  List<Story> _applyFilter(List<Story> source, String query, String filter) {
+    Iterable<Story> result = source;
+
+    if (filter == 'saadi') {
+      result = result.where((s) => s.title.contains('(سعدی)'));
+    } else if (filter == 'kalila') {
+      result = result.where((s) => s.title.contains('(کلیله و دمنه)'));
+    } else if (filter == 'nizami') {
+      result = result.where((s) => s.title.contains('(نظامی گنجوی)'));
+    } else if (filter == 'recorded') {
+      result = result.where((s) => _isStoryRecorded(s.id));
+    }
+
     final trimmed = query.trim();
-    if (trimmed.isEmpty) return source;
-    final lower = trimmed.toLowerCase();
-    return source
-        .where((s) => _unescape.convert(s.title).toLowerCase().contains(lower))
-        .toList();
+    if (trimmed.isNotEmpty) {
+      final lower = trimmed.toLowerCase();
+      result = result.where(
+        (s) => _unescape.convert(s.title).toLowerCase().contains(lower),
+      );
+    }
+
+    return result.toList();
   }
 
   void _onSearchChanged(String value) {
@@ -108,8 +136,24 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() {
         _searchQuery = value;
-        _filteredStories = _applyFilter(_allStories, _searchQuery);
+        _visibleCount = _pageSize;
+        _filteredStories = _applyFilter(_allStories, _searchQuery, _selectedFilter);
       });
+    });
+  }
+
+  void _onFilterSelected(String filterId) {
+    if (_selectedFilter == filterId) return;
+    setState(() {
+      _selectedFilter = filterId;
+      _visibleCount = _pageSize;
+      _filteredStories = _applyFilter(_allStories, _searchQuery, _selectedFilter);
+    });
+  }
+
+  void _loadMoreStories() {
+    setState(() {
+      _visibleCount = (_visibleCount + _pageSize).clamp(0, _filteredStories.length);
     });
   }
 
@@ -148,7 +192,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ..clear()
             ..addAll(loaded);
 
-          // Save lightweight list to local cache for instant next startup
           final prefs = _prefs ?? await SharedPreferences.getInstance();
           await prefs.setString(
             _storiesCacheKey,
@@ -158,7 +201,8 @@ class _HomeScreenState extends State<HomeScreen> {
           if (mounted) {
             setState(() {
               _allStories = loaded;
-              _filteredStories = _applyFilter(loaded, _searchQuery);
+              _filteredStories =
+                  _applyFilter(loaded, _searchQuery, _selectedFilter);
               _loadError = null;
               _isLoadingStories = false;
             });
@@ -174,7 +218,8 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) {
         setState(() {
           if (_allStories.isEmpty) {
-            _loadError = 'زمان اتصال به سرور به پایان رسید. اتصال اینترنت خود را بررسی کنید.';
+            _loadError =
+                'زمان اتصال به سرور به پایان رسید. اتصال اینترنت خود را بررسی کنید.';
           }
           _isLoadingStories = false;
         });
@@ -184,7 +229,8 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) {
         setState(() {
           if (_allStories.isEmpty) {
-            _loadError = 'خطا در دریافت داستان‌ها از سرور. لطفاً دوباره تلاش کنید.';
+            _loadError =
+                'خطا در دریافت داستان‌ها از سرور. لطفاً دوباره تلاش کنید.';
           }
           _isLoadingStories = false;
         });
@@ -195,7 +241,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _loadUserData() async {
     _prefs = await SharedPreferences.getInstance();
 
-    // Load locally recorded stories (works for both Guest and Google users)
     final Set<String> localRecorded = {};
     for (final key in _prefs!.getKeys()) {
       if (key.startsWith('recorded_') && _prefs!.getBool(key) == true) {
@@ -266,7 +311,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(utf8.decode(response.bodyBytes));
-        if (data['success'] == true && data['recorded_stories'] != null && mounted) {
+        if (data['success'] == true &&
+            data['recorded_stories'] != null &&
+            mounted) {
           final List<dynamic> stories = data['recorded_stories'];
           final serverSet = <String>{};
           for (final item in stories) {
@@ -310,13 +357,17 @@ class _HomeScreenState extends State<HomeScreen> {
         _recordedStoryIds.contains('s$cleanId');
   }
 
+  Future<void> _openUrl(String rawUrl) async {
+    final uri = Uri.parse(rawUrl);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
   Future<void> _handleAdClick() async {
     if (_adTargetUrl.isNotEmpty) {
       AnalyticsService().trackAdClick(_adTargetUrl);
-      final uri = Uri.parse(_adTargetUrl);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
+      await _openUrl(_adTargetUrl);
     }
   }
 
@@ -374,6 +425,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final int displayedCount = _filteredStories.length < _visibleCount
+        ? _filteredStories.length
+        : _visibleCount;
+    final int remainingCount = _filteredStories.length - displayedCount;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F6F3),
@@ -423,38 +478,81 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-            // Top Banner
+            // Quick Website & Community Audio Banner
             SliverToBoxAdapter(
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+                child: Material(
                   color: const Color(0xFFFFF3E0),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: colorScheme.primary.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.mic_external_on_rounded,
-                      color: colorScheme.primary,
-                      size: 30,
-                    ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Text(
-                        'بی‌صبرانه منتظر شنیدن داستان با صدای شما هستیم!',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF292524),
-                          fontFamily: 'Vazirmatn',
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () {
+                      if (widget.onOpenRecordingsTab != null) {
+                        widget.onOpenRecordingsTab!();
+                      } else {
+                        _openUrl('https://haftroz.ir/#recordings');
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: colorScheme.primary.withValues(alpha: 0.3),
                         ),
                       ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.headphones_rounded,
+                              color: Colors.white,
+                              size: 26,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'شنیدن قصه‌های صوتی در هفت روز',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF292524),
+                                    fontFamily: 'Vazirmatn',
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'به صدای سایر والدین گوش دهید، رای بدهید یا قصه خود را ضبط کنید',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF57534E),
+                                    fontFamily: 'Vazirmatn',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 16,
+                            color: colorScheme.primary,
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -462,33 +560,42 @@ class _HomeScreenState extends State<HomeScreen> {
             // Search Bar (debounced 250ms)
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                 child: TextField(
                   controller: _searchController,
                   onChanged: _onSearchChanged,
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: 'جست‌وجو در میان ${_allStories.isNotEmpty ? _allStories.length : ''} داستان...',
+                    hintText:
+                        'جست‌وجو در میان ${_allStories.isNotEmpty ? _allStories.length : ''} داستان...',
                     hintStyle: const TextStyle(
                       color: Color(0xFF78716C),
                       fontFamily: 'Vazirmatn',
                     ),
-                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF78716C)),
+                    prefixIcon:
+                        const Icon(Icons.search_rounded, color: Color(0xFF78716C)),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.close_rounded, color: Color(0xFF78716C)),
+                            icon: const Icon(Icons.close_rounded,
+                                color: Color(0xFF78716C)),
                             onPressed: () {
                               _searchController.clear();
                               setState(() {
                                 _searchQuery = '';
-                                _filteredStories = _allStories;
+                                _visibleCount = _pageSize;
+                                _filteredStories = _applyFilter(
+                                  _allStories,
+                                  '',
+                                  _selectedFilter,
+                                );
                               });
                             },
                           )
                         : null,
                     filled: true,
                     fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: const BorderSide(color: Color(0xFFE7E5E4)),
@@ -499,32 +606,74 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
+                      borderSide:
+                          BorderSide(color: colorScheme.primary, width: 1.5),
                     ),
                   ),
                 ),
               ),
             ),
 
-            // Section Header
+            // Category Filter Chips
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 46,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: _filters.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, idx) {
+                    final item = _filters[idx];
+                    final selected = _selectedFilter == item['id'];
+                    return ChoiceChip(
+                      label: Text(
+                        item['label']!,
+                        style: TextStyle(
+                          fontFamily: 'Vazirmatn',
+                          fontWeight:
+                              selected ? FontWeight.bold : FontWeight.w500,
+                          fontSize: 13,
+                          color: selected
+                              ? Colors.white
+                              : const Color(0xFF44403C),
+                        ),
+                      ),
+                      selected: selected,
+                      onSelected: (_) => _onFilterSelected(item['id']!),
+                      selectedColor: colorScheme.primary,
+                      backgroundColor: Colors.white,
+                      side: BorderSide(
+                        color: selected
+                            ? colorScheme.primary
+                            : const Color(0xFFE7E5E4),
+                      ),
+                      showCheckmark: false,
+                    );
+                  },
+                ),
+              ),
+            ),
+
+            // Section Header with counter
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      'همه داستان‌ها',
+                      'فهرست داستان‌ها',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 18,
+                        fontSize: 17,
                         color: Color(0xFF1C1917),
                         fontFamily: 'Vazirmatn',
                       ),
                     ),
-                    if (!_isLoadingStories && _allStories.isNotEmpty)
+                    if (!_isLoadingStories && _filteredStories.isNotEmpty)
                       Text(
-                        '${_filteredStories.length} داستان',
+                        'نمایش $displayedCount از ${_filteredStories.length} داستان',
                         style: const TextStyle(
                           fontSize: 13,
                           color: Color(0xFF57534E),
@@ -536,12 +685,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-            // Content State: Skeleton / Error / Empty / Virtualized List
+            // Content State: Skeleton / Error / Empty / 10-by-10 Paginated List
             if (_isLoadingStories)
               SliverList(
                 delegate: SliverChildBuilderDelegate(
                   (context, index) => _buildSkeletonItem(),
-                  childCount: 8,
+                  childCount: 6,
                 ),
               )
             else if (_loadError != null && _allStories.isEmpty)
@@ -593,7 +742,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: EdgeInsets.all(32.0),
                   child: Center(
                     child: Text(
-                      'داستانی با این عنوان پیدا نشد.',
+                      'داستانی در این بخش پیدا نشد.',
                       style: TextStyle(
                         fontSize: 15,
                         color: Color(0xFF57534E),
@@ -603,17 +752,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               )
-            else
-              // Virtualized SliverList.builder — smoothly handles 700+ stories without lag!
+            else ...[
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverList.builder(
-                  itemCount: _filteredStories.length,
+                  itemCount: displayedCount,
                   itemBuilder: (context, index) {
                     final story = _filteredStories[index];
                     final isRecorded = _isStoryRecorded(story.id);
-                    final titleColor =
-                        isRecorded ? const Color(0xFF15803D) : const Color(0xFF1C1917);
+                    final titleColor = isRecorded
+                        ? const Color(0xFF15803D)
+                        : const Color(0xFF1C1917);
 
                     return Card(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -640,24 +789,33 @@ class _HomeScreenState extends State<HomeScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           clipBehavior: Clip.hardEdge,
-                          child: story.imageUrl != null && story.imageUrl!.isNotEmpty
+                          child: story.imageUrl != null &&
+                                  story.imageUrl!.isNotEmpty
                               ? Image.network(
                                   story.imageUrl!.startsWith('http')
                                       ? story.imageUrl!
                                       : 'https://haftroz.ir/api/${story.imageUrl}',
                                   fit: BoxFit.cover,
                                   errorBuilder: (context, error, stackTrace) =>
-                                      const Center(
-                                    child: Icon(
-                                      Icons.auto_stories_rounded,
-                                      color: Color(0xFF9A3412),
+                                      Center(
+                                    child: Text(
+                                      '${index + 1}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF9A3412),
+                                        fontSize: 15,
+                                      ),
                                     ),
                                   ),
                                 )
-                              : const Center(
-                                  child: Icon(
-                                    Icons.auto_stories_rounded,
-                                    color: Color(0xFF9A3412),
+                              : Center(
+                                  child: Text(
+                                    '${index + 1}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF9A3412),
+                                      fontSize: 15,
+                                    ),
                                   ),
                                 ),
                         ),
@@ -695,7 +853,16 @@ class _HomeScreenState extends State<HomeScreen> {
                               builder: (ctx) => StoryScreen(story: story),
                             ),
                           );
-                          _loadUserData();
+                          await _loadUserData();
+                          if (mounted && _selectedFilter == 'recorded') {
+                            setState(() {
+                              _filteredStories = _applyFilter(
+                                _allStories,
+                                _searchQuery,
+                                _selectedFilter,
+                              );
+                            });
+                          }
                         },
                       ),
                     );
@@ -703,7 +870,37 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
 
-            // Smart Ad Banner & Share Button
+              // Load Next 10 Stories ("ادامه") Button
+              if (remainingCount > 0)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: OutlinedButton.icon(
+                      onPressed: _loadMoreStories,
+                      icon: const Icon(Icons.expand_more_rounded, size: 24),
+                      label: Text(
+                        'ادامه داستان‌ها (نمایش ${remainingCount >= _pageSize ? _pageSize : remainingCount} داستان بعدی)',
+                        style: const TextStyle(
+                          fontFamily: 'Vazirmatn',
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colorScheme.primary,
+                        backgroundColor: Colors.white,
+                        side: BorderSide(color: colorScheme.primary, width: 1.5),
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+
+            // Smart Ad Banner & Direct Website / Share Strip
             SliverToBoxAdapter(
               child: Column(
                 children: [
@@ -712,7 +909,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           _adTitle.isNotEmpty ||
                           _adCode.isNotEmpty))
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
                       child: InkWell(
                         onTap: _adTargetUrl.isNotEmpty ? _handleAdClick : null,
                         borderRadius: BorderRadius.circular(16),
@@ -735,9 +933,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                                padding:
+                                    const EdgeInsets.fromLTRB(12, 8, 12, 4),
                                 child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Container(
                                       padding: const EdgeInsets.symmetric(
@@ -799,7 +999,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               if (_adTitle.isNotEmpty || _adCode.isNotEmpty)
                                 Padding(
-                                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+                                  padding:
+                                      const EdgeInsets.fromLTRB(14, 6, 14, 12),
                                   child: Text(
                                     _adTitle.isNotEmpty ? _adTitle : _adCode,
                                     style: TextStyle(
@@ -817,38 +1018,69 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
 
-                  // Share Button
+                  // Website & Share Quick Buttons
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        AnalyticsService().trackShare('App Share Button');
-                        SharePlus.instance.share(
-                          ShareParams(
-                            text:
-                                'سلام! اپلیکیشن هفت روز رو دانلود کن و داستان‌های خودت رو ضبط کن: https://haftroz.ir/download.html',
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () =>
+                                _openUrl('https://haftroz.ir/#recordings'),
+                            icon: const Icon(Icons.language_rounded, size: 20),
+                            label: const Text(
+                              'پخش قصه‌ها در سایت',
+                              style: TextStyle(
+                                fontFamily: 'Vazirmatn',
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF9A3412),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
                           ),
-                        );
-                      },
-                      icon: const Icon(Icons.share_rounded),
-                      label: const Text(
-                        'ما را با دوستانتان به اشتراک بگذارید',
-                        style: TextStyle(
-                          fontFamily: 'Vazirmatn',
-                          fontWeight: FontWeight.bold,
                         ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFF59E0B),
-                        foregroundColor: const Color(0xFF1C1917),
-                        minimumSize: const Size(double.infinity, 52),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              AnalyticsService().trackShare('App Share Button');
+                              SharePlus.instance.share(
+                                ShareParams(
+                                  text:
+                                      'سلام! اپلیکیشن هفت روز رو دانلود کن و داستان‌های فارسی رو با صدای خودت ضبط کن:\nhttps://play.google.com/store/apps/details?id=ir.haftroz\nیا از سایت: https://haftroz.ir',
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.share_rounded, size: 20),
+                            label: const Text(
+                              'معرفی به دوستان',
+                              style: TextStyle(
+                                fontFamily: 'Vazirmatn',
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFF59E0B),
+                              foregroundColor: const Color(0xFF1C1917),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                 ],
               ),
             ),

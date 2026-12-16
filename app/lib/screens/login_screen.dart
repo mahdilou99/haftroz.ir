@@ -5,7 +5,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'home_screen.dart';
+import 'main_shell.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -29,7 +29,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (isLoggedIn && mounted) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (ctx) => const HomeScreen()),
+        MaterialPageRoute(builder: (ctx) => const MainShell()),
       );
     }
   }
@@ -40,7 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
     await prefs.setBool('is_logged_in', true);
     if (mounted) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (ctx) => const HomeScreen()),
+        MaterialPageRoute(builder: (ctx) => const MainShell()),
       );
     }
   }
@@ -104,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
           if (mounted) {
             Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (ctx) => const HomeScreen()),
+              MaterialPageRoute(builder: (ctx) => const MainShell()),
             );
           }
         } else {
